@@ -8,7 +8,7 @@ import (
 
 const (
 	// Version is the version of this SDK. It is sent in the User-Agent header.
-	Version = "0.1.1"
+	Version = "0.2.0"
 
 	// DefaultBaseURL is the production Cryptures API endpoint.
 	DefaultBaseURL = "https://api.cryptures.com"
@@ -33,7 +33,7 @@ const (
 // reference at https://docs.cryptures.com/:
 //
 //	client.Blockchain.Data       // balances, history, market data, rates
-//	client.Blockchain.Operations // send, broadcast, JSON-RPC passthrough
+//	client.Blockchain.Operations // broadcast, JSON-RPC passthrough
 //	client.Card.Cards            // virtual card lifecycle
 //	client.Compliance.Sessions   // KYC / KYB verification sessions
 type Client struct {
@@ -124,8 +124,6 @@ func NewClient(apiKey string, opts ...ClientOption) *Client {
 	c.Blockchain = &BlockchainService{
 		Data:       &BlockchainDataService{client: c},
 		Operations: &BlockchainOperationsService{client: c},
-		Wallet:     &BlockchainWalletService{client: c},
-		Contracts:  &BlockchainContractsService{client: c},
 		Fee:        &BlockchainFeeService{client: c},
 		Lookups:    &BlockchainLookupsService{client: c},
 		NFT:        &BlockchainNFTService{client: c},

@@ -64,9 +64,7 @@ Operations are grouped by domain, mirroring the [API reference](https://docs.cry
 | Service | Covers |
 | --- | --- |
 | `client.Blockchain.Data` | Balances, batch balances, transaction history, portfolios, historical balances, TRC-20 transfers, address screening, exchange rates, Fear & Greed index, market data |
-| `client.Blockchain.Operations` | Build/sign/broadcast transactions, broadcast signed transactions, JSON-RPC gateway |
-| `client.Blockchain.Wallet` | HD wallet generation, address and private-key derivation |
-| `client.Blockchain.Contracts` | Fungible token deploy, mint, burn |
+| `client.Blockchain.Operations` | Broadcast signed transactions, JSON-RPC gateway |
 | `client.Blockchain.Fee` | Network fee tiers, EVM gas estimation |
 | `client.Blockchain.Lookups` | Transactions by hash, blocks, token metadata, UTXOs |
 | `client.Blockchain.NFT` | Collection listings, token owners |
@@ -97,15 +95,16 @@ fmt.Println("confirmed:", btc.Balance, "pending in:", btc.IncomingPending)
 
 A few blockchain operations return a different JSON shape depending on the chain. Their results (`Balance`, `TransactionHistory`, `Transaction`, `Block`) keep the raw JSON in `Raw` and expose one typed accessor per documented shape: for example `AsSimple`, `AsUTXO`, `AsTron`, `AsCelo`, `AsCardano`, `AsStellar` and `AsXRP` on `Balance`. Call the accessor that matches the chain you queried; the type docs list which chains use which shape.
 
-Sending a transaction takes the request type for the chain's family:
+Broadcasting a transaction you have already signed:
 
 ```go
-tx, err := client.Blockchain.Operations.Send(ctx, "ETH", &cryptures.SendEVMRequest{
-	Currency:       "ETH",
-	Amount:         "0.001",
-	To:             "0x5041F19dC1659E33848cc0f77cbF7447de562917",
-	FromPrivateKey: os.Getenv("SENDER_PRIVATE_KEY"),
+tx, err := client.Blockchain.Operations.Broadcast(ctx, "ETH", &cryptures.BroadcastRequest{
+	TxData: signedTx, // the raw signed transaction
 })
+if err != nil {
+	log.Fatal(err)
+}
+fmt.Println("broadcast", tx.TxID)
 ```
 
 ### Card
@@ -190,7 +189,7 @@ if errors.As(err, &apiErr) {
 }
 ```
 
-Error strings are safe to log. A network-level failure names only the HTTP method and the documented path template (for example `cryptures: GET /api/v1/blockchain/wallet/{chain}: dial tcp ...: connection refused`), never the request URL, so a mnemonic in the query string or path cannot end up in your logs. It still unwraps to a `*url.Error` (whose `URL` is that template) and to `net.Error`. `APIError.Message`, `Code` and `RequestID` have control characters replaced with spaces and are capped at 1024 characters; the raw body stays in `apiErr.Body`.
+Error strings are safe to log. A network-level failure names only the HTTP method and the documented path template (for example `cryptures: GET /api/v1/blockchain/data/balance/{chain}/{address}: dial tcp ...: connection refused`), never the request URL, so values you pass in the query string or path cannot end up in your logs. It still unwraps to a `*url.Error` (whose `URL` is that template) and to `net.Error`. `APIError.Message`, `Code` and `RequestID` have control characters replaced with spaces and are capped at 1024 characters; the raw body stays in `apiErr.Body`.
 
 Card operations forward the card issuer's own error body once Cryptures' checks have passed. Those still arrive as an `*APIError` (with `Code` and `Message` filled from the issuer's body); `apiErr.IsProviderError()` tells you which kind it is, and `apiErr.Body` always holds the raw response.
 
@@ -200,10 +199,9 @@ Requests that are safe to repeat are retried on network errors and 5xx responses
 
 Requests whose repetition could duplicate a side effect are **never** retried automatically:
 
-- `Blockchain.Operations.Send` and `Broadcast`, and `Blockchain.Contracts.DeployToken`, `MintToken` and `BurnToken`. The API documents that a timed-out broadcast can still confirm on chain, so check before you resend.
+- `Blockchain.Operations.Broadcast`. The API documents that a timed-out broadcast can still confirm on chain, so check before you resend.
 - `Blockchain.Operations.RPC`, the JSON-RPC gateway: the call may be a broadcast such as `eth_sendRawTransaction`.
 - `Blockchain.Storage.UploadIPFS`, which is billed per call.
-- `Blockchain.Wallet.Generate`, where a retry would return a different new wallet.
 - `Card.Cards.Create`, `Fund`, `Withdraw` and `SubmitKyc`, which move money (`SubmitKyc` charges a one-time per-card fee, and after a 502 or 504 the outcome is unknown: check `Cards.Get` before resubmitting), and the card state changes `SetPIN`, `Block`, `Unblock` and `Terminate`.
 - `Card.Tags.Create`.
 - `Compliance.Sessions.Create`.

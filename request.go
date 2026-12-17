@@ -27,9 +27,9 @@ type requestSpec struct {
 	// escaped (see pathf).
 	path string
 	// route is the documented path template, e.g.
-	// "/api/v1/blockchain/wallet/{chain}". It is what error messages show,
-	// so that caller-supplied path segments (which can be secrets, like an
-	// EGLD mnemonic passed to DeriveAddress) never end up in an error string.
+	// "/api/v1/blockchain/data/balance/{chain}/{address}". It is what error
+	// messages show, so that caller-supplied path segments never end up in an
+	// error string.
 	// It must be set whenever path is built with pathf; for a fixed path it
 	// may be left empty and path is used.
 	route string
@@ -110,8 +110,7 @@ func (s *requestSpec) displayRoute() string {
 
 // op names the call in error messages as "METHOD /route/{template}". It never
 // includes the interpolated path or the query string, either of which can
-// carry secrets (the mnemonic sent by Wallet.Generate, or the EGLD mnemonic
-// placed in the path by Wallet.DeriveAddress).
+// carry caller-supplied values.
 func (s *requestSpec) op() string {
 	return s.method + " " + s.displayRoute()
 }

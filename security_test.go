@@ -12,9 +12,10 @@ import (
 	"time"
 )
 
-// A real-looking BIP-39 mnemonic. None of its words appear in any API path
-// template, so finding one in an error string means the secret leaked.
-const leakMnemonic = "abandon ability able about above absent absorb abstract absurd abuse access accident"
+// leakSecret is a caller-supplied value placed in a request path or query
+// string. None of its words appear in any API path template, so finding one
+// in an error string means the request URL leaked.
+const leakSecret = "zqcanary vexlight quorbit plinthos"
 
 // leakAPIKey is a realistic-looking API key that must never appear in an error.
 const leakAPIKey = "cr_live_5f2b9c1d7e8a4b6c9d0e1f2a3b4c5d6e"
@@ -41,9 +42,9 @@ func assertNoSecret(t *testing.T, err error, secrets ...string) {
 			t.Errorf("error string leaks %q:\n%s", s, msg)
 		}
 	}
-	for _, word := range strings.Fields(leakMnemonic) {
+	for _, word := range strings.Fields(leakSecret) {
 		if strings.Contains(msg, word) {
-			t.Errorf("error string leaks mnemonic word %q:\n%s", word, msg)
+			t.Errorf("error string leaks secret word %q:\n%s", word, msg)
 		}
 	}
 	if strings.Contains(msg, "?") {
@@ -51,12 +52,12 @@ func assertNoSecret(t *testing.T, err error, secrets ...string) {
 	}
 }
 
-func TestTransportErrorDoesNotLeakMnemonic(t *testing.T) {
-	t.Run("Wallet.Generate with a mnemonic (query string)", func(t *testing.T) {
+func TestTransportErrorDoesNotLeakURL(t *testing.T) {
+	t.Run("query string", func(t *testing.T) {
 		c := unreachableClient(t)
-		_, err := c.Blockchain.Wallet.Generate(ctxBG(), "ETH", &GenerateWalletParams{Mnemonic: leakMnemonic})
-		assertNoSecret(t, err, "mnemonic=", url.QueryEscape(leakMnemonic), leakAPIKey)
-		if !strings.HasPrefix(err.Error(), "cryptures: GET /api/v1/blockchain/wallet/{chain}: ") {
+		_, err := c.Blockchain.Data.ListTokenTransfers(ctxBG(), "TRON", "TXaddr", &TokenTransfersParams{Next: leakSecret})
+		assertNoSecret(t, err, "next=", url.QueryEscape(leakSecret), leakAPIKey)
+		if !strings.HasPrefix(err.Error(), "cryptures: GET /api/v1/blockchain/data/token-transfers/{chain}/{address}: ") {
 			t.Errorf("unexpected error string: %s", err)
 		}
 
@@ -65,7 +66,7 @@ func TestTransportErrorDoesNotLeakMnemonic(t *testing.T) {
 		if !errors.As(err, &urlErr) {
 			t.Fatalf("expected the error to unwrap to *url.Error, got %T", err)
 		}
-		eq(t, "url.Error.URL", urlErr.URL, "/api/v1/blockchain/wallet/{chain}")
+		eq(t, "url.Error.URL", urlErr.URL, "/api/v1/blockchain/data/token-transfers/{chain}/{address}")
 		assertNoSecret(t, urlErr)
 		var netErr net.Error
 		if !errors.As(err, &netErr) {
@@ -73,19 +74,19 @@ func TestTransportErrorDoesNotLeakMnemonic(t *testing.T) {
 		}
 	})
 
-	t.Run("Wallet.DeriveAddress with an EGLD mnemonic (path segment)", func(t *testing.T) {
+	t.Run("path segment", func(t *testing.T) {
 		c := unreachableClient(t)
-		_, err := c.Blockchain.Wallet.DeriveAddress(ctxBG(), "EGLD", leakMnemonic, 0)
-		assertNoSecret(t, err, url.PathEscape(leakMnemonic), leakAPIKey)
-		if !strings.HasPrefix(err.Error(), "cryptures: GET /api/v1/blockchain/wallet/{chain}/address/{xpub}/{index}: ") {
+		_, err := c.Blockchain.Data.GetBalance(ctxBG(), "ETH", leakSecret)
+		assertNoSecret(t, err, url.PathEscape(leakSecret), leakAPIKey)
+		if !strings.HasPrefix(err.Error(), "cryptures: GET /api/v1/blockchain/data/balance/{chain}/{address}: ") {
 			t.Errorf("unexpected error string: %s", err)
 		}
 	})
 
 	t.Run("retried requests are redacted too", func(t *testing.T) {
 		c := unreachableClient(t, WithMaxRetries(2))
-		_, err := c.Blockchain.Wallet.DeriveAddress(ctxBG(), "EGLD", leakMnemonic, 3)
-		assertNoSecret(t, err, url.PathEscape(leakMnemonic), leakAPIKey)
+		_, err := c.Blockchain.Data.GetBalance(ctxBG(), "ETH", leakSecret)
+		assertNoSecret(t, err, url.PathEscape(leakSecret), leakAPIKey)
 	})
 
 	t.Run("context deadline", func(t *testing.T) {
@@ -97,8 +98,8 @@ func TestTransportErrorDoesNotLeakMnemonic(t *testing.T) {
 		c := NewClient(leakAPIKey, WithBaseURL(srv.URL), WithMaxRetries(0))
 		ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 		defer cancel()
-		_, err := c.Blockchain.Wallet.Generate(ctx, "ETH", &GenerateWalletParams{Mnemonic: leakMnemonic})
-		assertNoSecret(t, err, "mnemonic=", leakAPIKey)
+		_, err := c.Blockchain.Data.ListTokenTransfers(ctx, "TRON", "TXaddr", &TokenTransfersParams{Next: leakSecret})
+		assertNoSecret(t, err, "next=", leakAPIKey)
 		if !errors.Is(err, context.DeadlineExceeded) {
 			t.Errorf("expected errors.Is(err, context.DeadlineExceeded), got %v", err)
 		}
@@ -110,8 +111,8 @@ func TestTransportErrorDoesNotLeakMnemonic(t *testing.T) {
 		defer srv.Close()
 		defer close(block)
 		c := NewClient(leakAPIKey, WithBaseURL(srv.URL), WithMaxRetries(0), WithTimeout(50*time.Millisecond))
-		_, err := c.Blockchain.Wallet.DeriveAddress(ctxBG(), "EGLD", leakMnemonic, 0)
-		assertNoSecret(t, err, url.PathEscape(leakMnemonic), leakAPIKey)
+		_, err := c.Blockchain.Data.GetBalance(ctxBG(), "ETH", leakSecret)
+		assertNoSecret(t, err, url.PathEscape(leakSecret), leakAPIKey)
 		var netErr net.Error
 		if !errors.As(err, &netErr) || !netErr.Timeout() {
 			t.Errorf("expected a timeout net.Error, got %v", err)
@@ -154,7 +155,7 @@ func TestTransportErrorsNameOnlyTheRouteTemplate(t *testing.T) {
 
 func allEndpointTables() [][]endpointCase {
 	return [][]endpointCase{
-		blockchainDataCases, blockchainOperationsCases, blockchainWalletCases, blockchainContractsCases,
+		blockchainDataCases, blockchainOperationsCases,
 		blockchainFeeCases, blockchainLookupsCases, blockchainNFTCases, cardCases, complianceCases,
 	}
 }
@@ -165,14 +166,9 @@ func allEndpointTables() [][]endpointCase {
 var retryMatrix = map[string]bool{
 	// Never retried: repeating them could duplicate a broadcast, a charge, a
 	// money movement, or another irreversible side effect.
-	"tx.send":                            false,
 	"tx.broadcast":                       false,
 	"rpc.gateway":                        false, // may carry eth_sendRawTransaction
-	"contract.token.deploy":              false,
-	"contract.token.mint":                false,
-	"contract.token.burn":                false,
 	"storage.ipfs.upload":                false, // billed
-	"wallet.generate":                    false, // a retry returns a different wallet
 	"card.create":                        false,
 	"card.fund":                          false,
 	"card.withdraw":                      false,
@@ -187,7 +183,6 @@ var retryMatrix = map[string]bool{
 	"compliance.wallet_screening.create": false, // retried only with an Idempotency-Key
 
 	// Retried: reads, and writes that are idempotent.
-	"address.derive":                     true,
 	"balance-history.get":                true,
 	"balance.batch":                      true,
 	"balance.check":                      true,
@@ -239,7 +234,6 @@ var retryMatrix = map[string]bool{
 	"nft.collection.get":                 true,
 	"nft.owner.get":                      true,
 	"portfolio.get":                      true,
-	"privatekey.derive":                  true,
 	"security.address-check":             true,
 	"sentiment.fear-greed":               true,
 	"token.transfers":                    true,

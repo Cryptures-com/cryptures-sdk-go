@@ -380,58 +380,6 @@ func TestBlockchainOperationsEndpoints(t *testing.T) {
 
 var blockchainOperationsCases = []endpointCase{
 	{
-		name: "Operations.Send/EVM",
-		call: func(ctx context.Context, c *Client) (any, error) {
-			return c.Blockchain.Operations.Send(ctx, "ETH", &SendEVMRequest{
-				Currency: "ETH", Amount: "0.001", To: "0x5041", Fee: &GasFee{GasLimit: "21000", GasPrice: "50"}, Nonce: Int64(0), FromPrivateKey: "PK",
-			})
-		},
-		method:   "POST",
-		path:     "/api/v1/blockchain/operations/transaction/ETH/send",
-		body:     `{"currency":"ETH","amount":"0.001","to":"0x5041","fee":{"gasLimit":"21000","gasPrice":"50"},"nonce":0,"fromPrivateKey":"PK"}`,
-		response: `{"txId":"0x4a19"}`,
-		check: func(t *testing.T, got any) {
-			eq(t, "txId", got.(*TxIDResponse).TxID, "0x4a19")
-		},
-	},
-	{
-		name: "Operations.Send/UTXO",
-		call: func(ctx context.Context, c *Client) (any, error) {
-			return c.Blockchain.Operations.Send(ctx, "BTC", &SendUTXORequest{
-				FromUTXO: []UTXOInput{{TxHash: "abc", Index: 1, PrivateKey: "K"}},
-				To:       []UTXOOutput{{Address: "bc1q", Value: 0.0001}},
-				Fee:      "0.00001", ChangeAddress: "bc1change",
-			})
-		},
-		method:   "POST",
-		path:     "/api/v1/blockchain/operations/transaction/BTC/send",
-		body:     `{"fromUTXO":[{"txHash":"abc","index":1,"privateKey":"K"}],"to":[{"address":"bc1q","value":0.0001}],"fee":"0.00001","changeAddress":"bc1change"}`,
-		response: `{"txId":"btctx"}`,
-		check: func(t *testing.T, got any) {
-			eq(t, "txId", got.(*TxIDResponse).TxID, "btctx")
-		},
-	},
-	{
-		name: "Operations.Send/Account(SOL)",
-		call: func(ctx context.Context, c *Client) (any, error) {
-			return c.Blockchain.Operations.Send(ctx, "SOL", &SendAccountRequest{From: "SoLfrom", To: "SoLto", Amount: "1", FromPrivateKey: "PK"})
-		},
-		method:   "POST",
-		path:     "/api/v1/blockchain/operations/transaction/SOL/send",
-		body:     `{"from":"SoLfrom","to":"SoLto","amount":"1","fromPrivateKey":"PK"}`,
-		response: `{"txId":"soltx"}`,
-	},
-	{
-		name: "Operations.Send/Raw",
-		call: func(ctx context.Context, c *Client) (any, error) {
-			return c.Blockchain.Operations.Send(ctx, "XRP", RawSendRequest(`{"fromAccount":"r1","to":"r2","amount":"1","fromSecret":"s"}`))
-		},
-		method:   "POST",
-		path:     "/api/v1/blockchain/operations/transaction/XRP/send",
-		body:     `{"fromAccount":"r1","to":"r2","amount":"1","fromSecret":"s"}`,
-		response: `{"txId":"xrptx"}`,
-	},
-	{
 		name: "Operations.Broadcast",
 		call: func(ctx context.Context, c *Client) (any, error) {
 			return c.Blockchain.Operations.Broadcast(ctx, "BTC", &BroadcastRequest{TxData: "62BD544D"})
@@ -465,109 +413,6 @@ var blockchainOperationsCases = []endpointCase{
 			eq(t, "sig", sigs[0].Signature, "sigExample")
 			eq(t, "slot", sigs[0].Slot, int64(123))
 			eq(t, "id", string(r.ID), "1")
-		},
-	},
-}
-
-func TestBlockchainWalletEndpoints(t *testing.T) {
-	runEndpointCases(t, blockchainWalletCases)
-}
-
-var blockchainWalletCases = []endpointCase{
-	{
-		name: "Wallet.Generate",
-		call: func(ctx context.Context, c *Client) (any, error) {
-			return c.Blockchain.Wallet.Generate(ctx, "BTC", nil)
-		},
-		method:   "GET",
-		path:     "/api/v1/blockchain/wallet/BTC",
-		response: `{"mnemonic":"abandon about","xpub":"xpub6CUG"}`,
-		check: func(t *testing.T, got any) {
-			eq(t, "wallet", *got.(*Wallet), Wallet{Mnemonic: "abandon about", Xpub: "xpub6CUG"})
-		},
-	},
-	{
-		name: "Wallet.Generate/with mnemonic",
-		call: func(ctx context.Context, c *Client) (any, error) {
-			return c.Blockchain.Wallet.Generate(ctx, "SOL", &GenerateWalletParams{Mnemonic: "abandon about"})
-		},
-		method:   "GET",
-		path:     "/api/v1/blockchain/wallet/SOL",
-		query:    q("mnemonic", "abandon about"),
-		response: `{"mnemonic":"abandon about","address":"SoL1","privateKey":"pk58"}`,
-		check: func(t *testing.T, got any) {
-			eq(t, "wallet", *got.(*Wallet), Wallet{Mnemonic: "abandon about", Address: "SoL1", PrivateKey: "pk58"})
-		},
-	},
-	{
-		name: "Wallet.DeriveAddress",
-		call: func(ctx context.Context, c *Client) (any, error) {
-			return c.Blockchain.Wallet.DeriveAddress(ctx, "BTC", "xpub6CUG", 3)
-		},
-		method:   "GET",
-		path:     "/api/v1/blockchain/wallet/BTC/address/xpub6CUG/3",
-		response: `{"address":"bc1qderived"}`,
-		check: func(t *testing.T, got any) {
-			eq(t, "address", got.(*DerivedAddress).Address, "bc1qderived")
-		},
-	},
-	{
-		name: "Wallet.DerivePrivateKey",
-		call: func(ctx context.Context, c *Client) (any, error) {
-			return c.Blockchain.Wallet.DerivePrivateKey(ctx, "ETH", &DerivePrivateKeyRequest{Mnemonic: "abandon about", Index: 0})
-		},
-		method:   "POST",
-		path:     "/api/v1/blockchain/key/ETH/derive",
-		body:     `{"mnemonic":"abandon about","index":0}`,
-		response: `{"key":"0xprivatekeytest123"}`,
-		check: func(t *testing.T, got any) {
-			eq(t, "key", got.(*PrivateKey).Key, "0xprivatekeytest123")
-		},
-	},
-}
-
-func TestBlockchainContractsEndpoints(t *testing.T) {
-	runEndpointCases(t, blockchainContractsCases)
-}
-
-var blockchainContractsCases = []endpointCase{
-	{
-		name: "Contracts.DeployToken",
-		call: func(ctx context.Context, c *Client) (any, error) {
-			return c.Blockchain.Contracts.DeployToken(ctx, &DeployTokenRequest{Chain: "BSC", Symbol: "TKN", Name: "Token", Supply: "1000", Digits: Int64(18), Address: "0xrecv", FromPrivateKey: "PK"})
-		},
-		method:   "POST",
-		path:     "/api/v1/blockchain/operations/contract/token/deploy",
-		body:     `{"chain":"BSC","symbol":"TKN","name":"Token","supply":"1000","digits":18,"address":"0xrecv","fromPrivateKey":"PK"}`,
-		response: `{"txId":"deploytx"}`,
-		check: func(t *testing.T, got any) {
-			eq(t, "txId", got.(*TxIDResponse).TxID, "deploytx")
-		},
-	},
-	{
-		name: "Contracts.MintToken",
-		call: func(ctx context.Context, c *Client) (any, error) {
-			return c.Blockchain.Contracts.MintToken(ctx, &MintTokenRequest{Chain: "ETH", ContractAddress: "0xc", Amount: "5", To: "0xto", FromPrivateKey: "PK"})
-		},
-		method:   "POST",
-		path:     "/api/v1/blockchain/operations/contract/token/mint",
-		body:     `{"chain":"ETH","contractAddress":"0xc","amount":"5","to":"0xto","fromPrivateKey":"PK"}`,
-		response: `{"txId":"minttx"}`,
-		check: func(t *testing.T, got any) {
-			eq(t, "txId", got.(*TxIDResponse).TxID, "minttx")
-		},
-	},
-	{
-		name: "Contracts.BurnToken",
-		call: func(ctx context.Context, c *Client) (any, error) {
-			return c.Blockchain.Contracts.BurnToken(ctx, &BurnTokenRequest{Chain: "ALGO", ContractAddress: "123", Amount: "5", FromPrivateKey: "PK"})
-		},
-		method:   "POST",
-		path:     "/api/v1/blockchain/operations/contract/token/burn",
-		body:     `{"chain":"ALGO","contractAddress":"123","amount":"5","fromPrivateKey":"PK"}`,
-		response: `{"txId":"burntx"}`,
-		check: func(t *testing.T, got any) {
-			eq(t, "txId", got.(*TxIDResponse).TxID, "burntx")
 		},
 	},
 }
@@ -933,19 +778,12 @@ func TestBlockchainClientSideValidation(t *testing.T) {
 	_, checks["GetPortfolio"] = c.Blockchain.Data.GetPortfolio(ctx, "ETH", "0x1", nil)
 	_, checks["GetExchangeRateByContract"] = c.Blockchain.Data.GetExchangeRateByContract(ctx, &ContractExchangeRateParams{Chain: "ethereum-mainnet"})
 	_, checks["GetBalances"] = c.Blockchain.Data.GetBalances(ctx, nil)
-	_, checks["Send"] = c.Blockchain.Operations.Send(ctx, "ETH", nil)
 	_, checks["Broadcast"] = c.Blockchain.Operations.Broadcast(ctx, "ETH", nil)
 	_, checks["RPC"] = c.Blockchain.Operations.RPC(ctx, "ETH", nil)
-	_, checks["DeriveAddress"] = c.Blockchain.Wallet.DeriveAddress(ctx, "BTC", "xpub", -1)
-	_, checks["DerivePrivateKey"] = c.Blockchain.Wallet.DerivePrivateKey(ctx, "BTC", nil)
-	_, checks["DeployToken"] = c.Blockchain.Contracts.DeployToken(ctx, nil)
-	_, checks["MintToken"] = c.Blockchain.Contracts.MintToken(ctx, nil)
-	_, checks["BurnToken"] = c.Blockchain.Contracts.BurnToken(ctx, nil)
 	_, checks["EstimateGas"] = c.Blockchain.Fee.EstimateGas(ctx, "BNB", nil)
 	_, checks["ListUTXOs"] = c.Blockchain.Lookups.ListUTXOs(ctx, "BTC", "a", 0)
 	_, checks["ListUTXOsBatch"] = c.Blockchain.Lookups.ListUTXOsBatch(ctx, nil)
 	_, checks["UploadIPFS"] = c.Blockchain.Storage.UploadIPFS(ctx, "f", nil)
-	_, checks["RawSendRequest"] = c.Blockchain.Operations.Send(ctx, "ETH", RawSendRequest(`{not json`))
 	for name, err := range checks {
 		if err == nil {
 			t.Errorf("%s: expected a client-side validation error", name)
