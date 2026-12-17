@@ -54,14 +54,14 @@ func loadOperations(t *testing.T) []operation {
 // /block/TRON/latest counts for block.latest, not block.get).
 func TestEveryOperationIsCovered(t *testing.T) {
 	ops := loadOperations(t)
-	if len(ops) != 81 {
-		t.Fatalf("expected 80 operations in testdata/operations.txt, found %d", len(ops))
+	if len(ops) != 74 {
+		t.Fatalf("expected 74 operations in testdata/operations.txt, found %d", len(ops))
 	}
 
 	type hit struct{ method, path string }
 	var hits []hit
 	tables := [][]endpointCase{
-		blockchainDataCases, blockchainOperationsCases, blockchainWalletCases, blockchainContractsCases,
+		blockchainDataCases, blockchainOperationsCases,
 		blockchainFeeCases, blockchainLookupsCases, blockchainNFTCases, cardCases, complianceCases,
 	}
 	for _, table := range tables {

@@ -18,8 +18,8 @@ func TestNewClientDefaults(t *testing.T) {
 	eq(t, "base url value", c.BaseURL(), "https://api.cryptures.com")
 	eq(t, "max retries", c.maxRetries, DefaultMaxRetries)
 	eq(t, "timeout", c.httpClient.Timeout, DefaultTimeout)
-	if c.Blockchain.Data == nil || c.Blockchain.Operations == nil || c.Blockchain.Wallet == nil ||
-		c.Blockchain.Contracts == nil || c.Blockchain.Fee == nil || c.Blockchain.Lookups == nil ||
+	if c.Blockchain.Data == nil || c.Blockchain.Operations == nil ||
+		c.Blockchain.Fee == nil || c.Blockchain.Lookups == nil ||
 		c.Blockchain.NFT == nil || c.Blockchain.Storage == nil {
 		t.Error("blockchain services not wired")
 	}
@@ -95,11 +95,11 @@ func TestRequestHeaders(t *testing.T) {
 
 func TestPathSegmentsAreEscaped(t *testing.T) {
 	srv := newMockServer(t, mockResponse{body: `{"address":"a"}`})
-	_, err := srv.client().Blockchain.Wallet.DeriveAddress(ctxBG(), "EGLD", "word one/../two?x", 0)
+	_, err := srv.client().Blockchain.Data.GetBalance(ctxBG(), "ETH", "word one/../two?x")
 	if err != nil {
 		t.Fatal(err)
 	}
-	eq(t, "path", srv.recorded()[0].Path, "/api/v1/blockchain/wallet/EGLD/address/word%20one%2F..%2Ftwo%3Fx/0")
+	eq(t, "path", srv.recorded()[0].Path, "/api/v1/blockchain/data/balance/ETH/word%20one%2F..%2Ftwo%3Fx")
 }
 
 func TestAPIErrorMapping(t *testing.T) {
@@ -226,16 +226,8 @@ func TestRetries(t *testing.T) {
 	})
 	t.Run("does not retry side-effecting requests", func(t *testing.T) {
 		calls := map[string]func(c *Client) error{
-			"Operations.Send": func(c *Client) error {
-				_, err := c.Blockchain.Operations.Send(ctxBG(), "ETH", &SendEVMRequest{Currency: "ETH", Amount: "1", To: "0x", FromPrivateKey: "k"})
-				return err
-			},
 			"Operations.Broadcast": func(c *Client) error {
 				_, err := c.Blockchain.Operations.Broadcast(ctxBG(), "BTC", &BroadcastRequest{TxData: "00"})
-				return err
-			},
-			"Contracts.DeployToken": func(c *Client) error {
-				_, err := c.Blockchain.Contracts.DeployToken(ctxBG(), &DeployTokenRequest{Chain: "ETH"})
 				return err
 			},
 			"Cards.Create": func(c *Client) error {

@@ -29,8 +29,6 @@ GET /api/v1/blockchain/data/token-transfers/{chain}/{address} token.transfers
 GET /api/v1/blockchain/data/tokens/{chain}/{tokenAddress} tokens.get
 GET /api/v1/blockchain/data/tx/{chain}/{hash} tx.hash
 GET /api/v1/blockchain/data/utxo/{chain}/{address} utxo.list
-GET /api/v1/blockchain/wallet/{chain} wallet.generate
-GET /api/v1/blockchain/wallet/{chain}/address/{xpub}/{index} address.derive
 GET /api/v1/card/balance card.balance.get
 GET /api/v1/card/balance/transactions card.balance.transactions
 GET /api/v1/card/cards card.list
@@ -54,13 +52,8 @@ POST /api/v1/blockchain/data/balance/batch balance.batch
 POST /api/v1/blockchain/data/fee/gas/{chain} fee.gas
 POST /api/v1/blockchain/data/rate/batch exchange.rate.batch
 POST /api/v1/blockchain/data/utxo/batch utxo.batch
-POST /api/v1/blockchain/key/{chain}/derive privatekey.derive
-POST /api/v1/blockchain/operations/contract/token/burn contract.token.burn
-POST /api/v1/blockchain/operations/contract/token/deploy contract.token.deploy
-POST /api/v1/blockchain/operations/contract/token/mint contract.token.mint
 POST /api/v1/blockchain/operations/rpc/{chain} rpc.gateway
 POST /api/v1/blockchain/operations/transaction/{chain}/broadcast tx.broadcast
-POST /api/v1/blockchain/operations/transaction/{chain}/send tx.send
 POST /api/v1/blockchain/storage/ipfs storage.ipfs.upload
 POST /api/v1/card/cards/create card.create
 POST /api/v1/card/cards/{card_id}/block card.block

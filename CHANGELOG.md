@@ -1,12 +1,16 @@
 # Changelog
 
-## Unreleased
+## v0.2.0 (2026-12-18)
 
 ### Added
 
 - `Card.Cards.SubmitKyc` uploads a cardholder's identity documents (`POST /api/v1/card/cards/{card_id}/kyc`, multipart/form-data with `documentFront` and optional `documentBack`; PNG, JPG or PDF, up to 2 MB each). A one-time per-card fee is charged from the project balance (it can be 0, in which case the upload is free). The call is never retried automatically. New types: `SubmitKycRequest`, `CardKycDocument`, `CardKycSubmission` and `CardKycSubmissionData`.
 - `Card.Kyc` and `CardSummary.Kyc` (type `CardKyc`: `Supported`, `FeeUSD`, `Submitted`, `SubmittedAt`) on card reads, and `CardProduct.KycSupported` and `CardProduct.KycFeeUSD` on the product catalog.
 - The `card.kyc_submitted` webhook event is documented on `Card.Webhooks.Register`.
+
+### Removed
+
+- `Blockchain.Wallet.Generate`, `Blockchain.Wallet.DeriveAddress`, `Blockchain.Wallet.DerivePrivateKey`, `Blockchain.Operations.Send`, `Blockchain.Contracts.DeployToken`, `Blockchain.Contracts.MintToken` and `Blockchain.Contracts.BurnToken`: the API no longer provides these operations.
 
 ## v0.1.1 (2026-10-02)
 
